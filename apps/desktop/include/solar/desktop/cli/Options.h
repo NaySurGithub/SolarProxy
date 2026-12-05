@@ -12,6 +12,7 @@ struct Options {
     std::string motd = "Get good @solar-proxy.com";
     std::string device;
     bool showHelp = false;
+    bool showVersion = false;
 
     static Options parse(int argc, char **argv);
     static void printUsage();

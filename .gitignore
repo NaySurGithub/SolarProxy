@@ -6,6 +6,11 @@
 !/README.md
 !/CMakeLists.txt
 !/CMakePresets.json
+!/.github/
+!/.github/workflows/
+!/.github/workflows/desktop-release.yml
+!/.github/scripts/
+!/.github/scripts/build-desktop.sh
 
 !/apps/
 !/apps/**/

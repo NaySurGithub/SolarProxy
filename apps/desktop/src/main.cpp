@@ -312,6 +312,10 @@ int main(int argc, char **argv) {
             solar::desktop::Options::printUsage();
             return 0;
         }
+        if (options.showVersion) {
+            std::cout << SOLAR_VERSION << '\n';
+            return 0;
+        }
         return run(options);
     } catch (const std::exception &error) {
         std::cerr << "SolarProxy: " << error.what() << std::endl;

@@ -45,6 +45,10 @@ Options Options::parse(int argc, char **argv) {
             options.showHelp = true;
             continue;
         }
+        if (name == "version") {
+            options.showVersion = true;
+            continue;
+        }
         const auto separator = name.find('=');
         if (separator != std::string::npos) {
             assign(options, name.substr(0, separator), name.substr(separator + 1));
@@ -60,6 +64,7 @@ Options Options::parse(int argc, char **argv) {
 
 void Options::printUsage() {
     std::cout << "Usage of SolarProxy:\n"
+              << "  --version        print the SolarProxy version\n"
               << "  -local string    local address the proxy listens on (default \"0.0.0.0:19132\")\n"
               << "  -remote string   remote bedrock server address (host:port)\n"
               << "  -transport       inbound transport: nethernet (default) or raknet\n"
