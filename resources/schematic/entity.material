@@ -1,0 +1,8 @@
+{
+  "materials": {
+	    "version": "1.0.0",
+	    "solar_schematic:entity_alphablend": {
+	      "+states": ["DisableCulling"]
+	    }
+  }
+}

@@ -1,0 +1,5 @@
+framework module SolarMobile {
+    umbrella header "SolarMobile.h"
+    export *
+    module * { export * }
+}

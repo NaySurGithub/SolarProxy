@@ -1,0 +1,18 @@
+include(FetchContent)
+
+set(SOLAR_OPENSSL_CMAKE_REVISION e5f5d88626e3966ed2f84d72ad9911c103145b92)
+set(SOLAR_OPENSSL_VERSION 3.5.4)
+
+set(OPENSSL_TARGET_VERSION ${SOLAR_OPENSSL_VERSION} CACHE STRING "" FORCE)
+set(OPENSSL_CONFIGURE_OPTIONS no-shared no-tests no-docs no-apps CACHE STRING "" FORCE)
+set(OPENSSL_USE_CCACHE OFF CACHE BOOL "" FORCE)
+
+if (ANDROID AND NOT ANDROID_TOOLCHAIN_ROOT)
+    set(ANDROID_TOOLCHAIN_ROOT "${CMAKE_ANDROID_NDK_TOOLCHAIN_UNIFIED}")
+endif ()
+
+FetchContent_Declare(openssl-cmake
+    GIT_REPOSITORY https://github.com/jimmy-park/openssl-cmake.git
+    GIT_TAG ${SOLAR_OPENSSL_CMAKE_REVISION}
+)
+FetchContent_MakeAvailable(openssl-cmake)

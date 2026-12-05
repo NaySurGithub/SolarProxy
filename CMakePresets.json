@@ -1,0 +1,195 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "desktop",
+      "inherits": "base",
+      "displayName": "Desktop and hosted (host platform)",
+      "cacheVariables": {
+        "SOLAR_BUILD_MOBILE": "OFF"
+      }
+    },
+    {
+      "name": "mobile",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "SOLAR_BUILD_DESKTOP": "OFF",
+        "SOLAR_BUILD_HOSTED": "OFF",
+        "SOLAR_BUILD_MOBILE": "ON",
+        "BUILD_SHARED_LIBS": "OFF"
+      }
+    },
+    {
+      "name": "android-arm64",
+      "inherits": "mobile",
+      "displayName": "Android arm64-v8a",
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "Android",
+        "CMAKE_SYSTEM_VERSION": "24",
+        "CMAKE_ANDROID_ARCH_ABI": "arm64-v8a",
+        "CMAKE_ANDROID_NDK": "$env{ANDROID_NDK_HOME}",
+        "CMAKE_ANDROID_STL_TYPE": "c++_static"
+      }
+    },
+    {
+      "name": "android-armv7",
+      "inherits": "mobile",
+      "displayName": "Android armeabi-v7a",
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "Android",
+        "CMAKE_SYSTEM_VERSION": "24",
+        "CMAKE_ANDROID_ARCH_ABI": "armeabi-v7a",
+        "CMAKE_ANDROID_NDK": "$env{ANDROID_NDK_HOME}",
+        "CMAKE_ANDROID_STL_TYPE": "c++_static"
+      }
+    },
+    {
+      "name": "android-x86",
+      "inherits": "mobile",
+      "displayName": "Android x86",
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "Android",
+        "CMAKE_SYSTEM_VERSION": "24",
+        "CMAKE_ANDROID_ARCH_ABI": "x86",
+        "CMAKE_ANDROID_NDK": "$env{ANDROID_NDK_HOME}",
+        "CMAKE_ANDROID_STL_TYPE": "c++_static"
+      }
+    },
+    {
+      "name": "android-x86_64",
+      "inherits": "mobile",
+      "displayName": "Android x86_64",
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "Android",
+        "CMAKE_SYSTEM_VERSION": "24",
+        "CMAKE_ANDROID_ARCH_ABI": "x86_64",
+        "CMAKE_ANDROID_NDK": "$env{ANDROID_NDK_HOME}",
+        "CMAKE_ANDROID_STL_TYPE": "c++_static"
+      }
+    },
+    {
+      "name": "ios-device",
+      "inherits": "mobile",
+      "displayName": "iOS device (arm64)",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "iOS",
+        "CMAKE_OSX_SYSROOT": "iphoneos",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.0"
+      }
+    },
+    {
+      "name": "ios-simulator",
+      "inherits": "mobile",
+      "displayName": "iOS simulator (host architecture)",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "iOS",
+        "CMAKE_OSX_SYSROOT": "iphonesimulator",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.0"
+      }
+    },
+    {
+      "name": "gui",
+      "inherits": "base",
+      "displayName": "Static engine bundle for the desktop GUI (host platform)",
+      "cacheVariables": {
+        "SOLAR_BUILD_DESKTOP": "OFF",
+        "SOLAR_BUILD_HOSTED": "OFF",
+        "SOLAR_BUILD_MOBILE": "ON",
+        "SOLAR_BUILD_MOBILE_STATIC": "ON",
+        "SOLAR_STATIC_OPENSSL": "ON",
+        "BUILD_SHARED_LIBS": "OFF",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.0",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreadedDLL"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "desktop",
+      "configurePreset": "desktop",
+      "jobs": 4
+    },
+    {
+      "name": "android-arm64",
+      "configurePreset": "android-arm64",
+      "targets": [
+        "SolarMobile"
+      ],
+      "jobs": 4
+    },
+    {
+      "name": "android-armv7",
+      "configurePreset": "android-armv7",
+      "targets": [
+        "SolarMobile"
+      ],
+      "jobs": 4
+    },
+    {
+      "name": "android-x86",
+      "configurePreset": "android-x86",
+      "targets": [
+        "SolarMobile"
+      ],
+      "jobs": 4
+    },
+    {
+      "name": "android-x86_64",
+      "configurePreset": "android-x86_64",
+      "targets": [
+        "SolarMobile"
+      ],
+      "jobs": 4
+    },
+    {
+      "name": "ios-device",
+      "configurePreset": "ios-device",
+      "targets": [
+        "SolarMobile"
+      ],
+      "jobs": 4
+    },
+    {
+      "name": "ios-simulator",
+      "configurePreset": "ios-simulator",
+      "targets": [
+        "SolarMobile"
+      ],
+      "jobs": 4
+    },
+    {
+      "name": "gui",
+      "configurePreset": "gui",
+      "targets": [
+        "SolarEngineBundle"
+      ],
+      "jobs": 4
+    }
+  ]
+}

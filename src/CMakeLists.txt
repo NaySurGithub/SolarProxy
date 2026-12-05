@@ -1,0 +1,40 @@
+file(GLOB_RECURSE SOLAR_CORE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+list(FILTER SOLAR_CORE_SOURCES EXCLUDE REGEX "/src/features/")
+file(GLOB_RECURSE SOLAR_CORE_HEADERS CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/include/solar/*.h")
+
+add_library(SolarCore STATIC ${SOLAR_CORE_SOURCES} ${SOLAR_CORE_HEADERS})
+add_library(Solar::Core ALIAS SolarCore)
+
+target_include_directories(SolarCore PUBLIC "${PROJECT_SOURCE_DIR}/include")
+target_link_libraries(SolarCore PUBLIC FalconNetwork)
+target_compile_definitions(SolarCore PUBLIC SOLAR_VERSION="${PROJECT_VERSION}")
+solar_enable_warnings(SolarCore)
+solar_embed_resource(SolarCore kDefaultSkinGeometry "${PROJECT_SOURCE_DIR}/resources/skin_geometry.json")
+falcon_bedrock_data_file(block_palette.nbt SOLAR_BLOCK_PALETTE_NBT)
+falcon_bedrock_data_file(block_definitions.nbt SOLAR_BLOCK_DEFINITIONS_NBT)
+falcon_bedrock_data_file(block_light.json SOLAR_BLOCK_LIGHT_JSON)
+solar_embed_resource(SolarCore kBlockLight "${SOLAR_BLOCK_LIGHT_JSON}")
+solar_embed_resource(SolarCore kBlockPaletteNbt "${SOLAR_BLOCK_PALETTE_NBT}")
+solar_embed_resource(SolarCore kBlockDefinitionsNbt "${SOLAR_BLOCK_DEFINITIONS_NBT}")
+
+if(WIN32)
+    target_compile_definitions(SolarCore PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(SolarCore PUBLIC ws2_32)
+endif()
+
+file(GLOB_RECURSE SOLAR_FEATURE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/features/*.cpp")
+
+add_library(SolarFeatures OBJECT ${SOLAR_FEATURE_SOURCES})
+add_library(Solar::Features ALIAS SolarFeatures)
+
+target_link_libraries(SolarFeatures PUBLIC SolarCore)
+solar_enable_warnings(SolarFeatures)
+
+solar_embed_resource(SolarCore kBlockCollisions "${PROJECT_SOURCE_DIR}/resources/block_collisions.txt")
+solar_embed_resource(SolarCore kBlockBreaking "${PROJECT_SOURCE_DIR}/resources/block_destroy.tsv")
+solar_embed_resource(SolarCore kBlockUpgradeSchemas "${PROJECT_SOURCE_DIR}/resources/schematic/block_upgrade_schemas.json")
+solar_embed_resource(SolarCore kJavaBlocks "${PROJECT_SOURCE_DIR}/resources/schematic/java_blocks.json.gz")
+solar_embed_resource(SolarCore kSchematicCatalog "${PROJECT_SOURCE_DIR}/resources/schematic/catalog.json")
+solar_embed_resource(SolarCore kSchematicAtlas "${PROJECT_SOURCE_DIR}/resources/schematic/atlas.png")
+solar_embed_resource(SolarCore kSchematicMaterial "${PROJECT_SOURCE_DIR}/resources/schematic/entity.material")
+solar_embed_resource(SolarCore kSchematicAtlasOpacity "${PROJECT_SOURCE_DIR}/resources/schematic/atlas_opacity.txt")
