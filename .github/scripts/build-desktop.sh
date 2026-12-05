@@ -5,13 +5,13 @@ if [[ -z "$version" || "v$version" != "$GITHUB_REF_NAME" ]]; then
   exit 1
 fi
 
-platform_args=()
+platform_args=(-DZLIB_USE_STATIC_LIBS=ON)
 case "$RUNNER_OS" in
   Windows) platform_args+=(-DCMAKE_EXE_LINKER_FLAGS=-static) ;;
-  macOS) platform_args+=("-DOPENSSL_ROOT_DIR=$(brew --prefix openssl@3)" -DCMAKE_OSX_ARCHITECTURES=arm64) ;;
+  macOS) platform_args=(-DZLIB_USE_STATIC_LIBS=OFF "-DOPENSSL_ROOT_DIR=$(brew --prefix openssl@3)" -DCMAKE_OSX_ARCHITECTURES=arm64) ;;
 esac
 
-cmake --preset desktop -DSOLAR_BUILD_HOSTED=OFF -DOPENSSL_USE_STATIC_LIBS=ON -DZLIB_USE_STATIC_LIBS=ON "${platform_args[@]}"
+cmake --preset desktop -DSOLAR_BUILD_HOSTED=OFF -DOPENSSL_USE_STATIC_LIBS=ON "${platform_args[@]}"
 cmake --build --preset desktop --target SolarProxy
 binary="build/desktop/$BINARY"
 actual_version=$("$binary" --version | tr -d '\r')
