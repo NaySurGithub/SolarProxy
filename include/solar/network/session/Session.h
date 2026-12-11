@@ -192,6 +192,8 @@ private:
     void deliverPendingMessages();
     bool handleClientPacket(std::string &payload);
     bool handleServerPacket(std::string &payload);
+    void rememberUpstreamIdentity(const ClientIdentityData &upstream);
+    bool swapPlayerIdentity(Packet &packet, bool toClient) const;
     bool handleChunkCache(MinecraftPacketIds id, const std::string &payload);
     bool handleChatCommand(MinecraftPacketIds id, const std::string &payload);
     bool handleCommandRequest(MinecraftPacketIds id, const std::string &payload);
@@ -276,6 +278,14 @@ private:
     std::optional<std::chrono::steady_clock::time_point> autoReconnectAt_;
     std::optional<std::chrono::steady_clock::time_point> autoReconnectRetryAt_;
     int chunkRadius_ = 0;
+    // The proxy signs in with its own account, which may not be the one the game is signed in with. The server
+    // knows the player by the proxy account's UUID and XUID, the game by its own: they are swapped in the packets
+    // that carry them, or the game takes its own player list entry for someone else's.
+    bool identitySwap_ = false;
+    std::string clientUuid_;
+    std::string upstreamUuid_;
+    std::string clientXuid_;
+    std::string upstreamXuid_;
     std::set<int> decodeFailures_;
 };
 

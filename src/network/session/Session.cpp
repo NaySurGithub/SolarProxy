@@ -43,6 +43,8 @@
 #include "Protocol/Packets/NetworkChunkPublisherUpdatePacket.h"
 #include "Protocol/Packets/PlayStatusPacket.h"
 #include "Protocol/Packets/PlayerSkinPacket.h"
+#include "Protocol/Packets/PlayerListPacket.h"
+#include "Protocol/Packets/AddPlayerPacket.h"
 #include "Protocol/Packets/PlayerActionPacket.h"
 #include "Protocol/Packets/ServerboundLoadingScreenPacket.h"
 #include "Protocol/Packets/SetCommandsEnabledPacket.h"
@@ -603,6 +605,7 @@ bool Session::connectTarget() {
         return false;
     }
     server_ = std::move(result.mConnection);
+    rememberUpstreamIdentity(result.mIdentity);
     logger_.debug(kLogCategory, "Session " + std::to_string(id_) + " target connected in " +
         std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count()) +
         " ms; encryption=" + (server_->isEncryptionEnabled() ? "on" : "off") +
@@ -1127,6 +1130,11 @@ bool Session::handleClientPacket(std::string &payload) {
         return false;
     }
     if (dduiClickUi_->handleIncoming(*this, player_, payload)) return true;
+    if (identitySwap_ && id == MinecraftPacketIds::PlayerSkin) {
+        if (auto packet = player_.decode(payload); packet != nullptr && swapPlayerIdentity(*packet, false)) {
+            payload = encode(*packet);
+        }
+    }
     if (id == MinecraftPacketIds::ServerboundLoadingScreen) {
         const auto loading = std::dynamic_pointer_cast<ServerboundLoadingScreenPacket>(player_.decode(payload));
         if (loading != nullptr && relogState_.consumeLoadingScreen(*loading)) {
@@ -1189,6 +1197,46 @@ void Session::refreshCommands() {
     player_.send(merged);
 }
 
+void Session::rememberUpstreamIdentity(const ClientIdentityData &upstream) {
+    clientUuid_ = incoming_.mIdentity.mIdentity;
+    clientXuid_ = incoming_.mIdentity.mXuid;
+    upstreamUuid_ = upstream.mIdentity;
+    upstreamXuid_ = upstream.mXuid;
+    identitySwap_ = !clientUuid_.empty() && !upstreamUuid_.empty() && clientUuid_ != upstreamUuid_;
+    logger_.debug(kLogCategory, "Session " + std::to_string(id_) + " identity client=" + incoming_.mIdentity.mDisplayName +
+        " upstream=" + upstream.mDisplayName + " swap=" + (identitySwap_ ? "yes" : "no"));
+}
+
+bool Session::swapPlayerIdentity(Packet &packet, bool toClient) const {
+    const auto from = Uuid::fromString(toClient ? upstreamUuid_ : clientUuid_);
+    const auto to = Uuid::fromString(toClient ? clientUuid_ : upstreamUuid_);
+    const std::string &fromXuid = toClient ? upstreamXuid_ : clientXuid_;
+    const std::string &toXuid = toClient ? clientXuid_ : upstreamXuid_;
+    bool changed = false;
+    if (auto *list = dynamic_cast<PlayerListPacket *>(&packet)) {
+        for (auto &entry : list->mEntries) {
+            if (entry.mUuid == from) {
+                entry.mUuid = to;
+                if (!fromXuid.empty() && entry.mXuid == fromXuid) {
+                    entry.mXuid = toXuid;
+                }
+                changed = true;
+            }
+        }
+    } else if (auto *player = dynamic_cast<AddPlayerPacket *>(&packet)) {
+        if (player->mUuid == from) {
+            player->mUuid = to;
+            changed = true;
+        }
+    } else if (auto *skin = dynamic_cast<PlayerSkinPacket *>(&packet)) {
+        if (skin->mUuid == from) {
+            skin->mUuid = to;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 bool Session::handleServerPacket(std::string &payload) {
     if (upstreamTransfer_ && !transferring_) return true;
     MinecraftPacketIds id;
@@ -1206,6 +1254,12 @@ bool Session::handleServerPacket(std::string &payload) {
             }
             logger_.debug(kLogCategory, "Session " + std::to_string(id_) + " server -> client: " +
                 packet->getName() + " bytes=" + std::to_string(payload.size()) + details);
+        }
+    }
+    if (identitySwap_ && (id == MinecraftPacketIds::PlayerList || id == MinecraftPacketIds::AddPlayer ||
+                          id == MinecraftPacketIds::PlayerSkin)) {
+        if (auto packet = server_->decode(payload); packet != nullptr && swapPlayerIdentity(*packet, true)) {
+            payload = encode(*packet);
         }
     }
     if (dropRelogDimensionData_ && id == MinecraftPacketIds::DimensionData) {
@@ -1606,6 +1660,7 @@ void Session::startRelogDial() {
 }
 
 void Session::attachRelogServer(ClientConnectionResult result) {
+    rememberUpstreamIdentity(result.mIdentity);
     relogServer_ = std::move(result.mConnection);
     relogStartGame_ = relogServer_->getStartGame();
     if (relogStartGame_ == nullptr) {
