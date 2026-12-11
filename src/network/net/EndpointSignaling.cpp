@@ -184,6 +184,13 @@ bool EndpointSignaling::requestCredentials(nethernet::Credentials &credentials, 
         error = "Endpoint signaling cancelled or deadline expired";
         return false;
     }
+    // HTTP signaling hands out no ICE servers. Without a server reflexive candidate the offer carries only
+    // private addresses, and a server behind Docker or a NAT (BDS 1.26.70 answers with its container address)
+    // has no way to reach the proxy. Public STUN servers give the offer the proxy's public address, as the game
+    // offers its own.
+    nethernet::IceServer stun;
+    stun.mUrls = {"stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"};
+    credentials.mIceServers.push_back(std::move(stun));
     return true;
 }
 
