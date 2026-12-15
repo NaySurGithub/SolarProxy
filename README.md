@@ -2,6 +2,8 @@
 
 A C++17 proxy for Minecraft Bedrock Edition, built on the Falcon.Network, Falcon.Protocol and Falcon.Shared libraries from the Falcon repository.
 
+Minecraft connects to SolarProxy over NetherNet.
+
 ## License
 
 The original SolarProxy code is available under the [PolyForm Noncommercial License 1.0.0](LICENSE).

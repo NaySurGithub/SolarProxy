@@ -70,8 +70,9 @@ ListenerSettings Proxy::buildListenerSettings() const {
     settings.mPort = options_.listenPort;
     settings.mPortV6 = options_.listenPortV6;
     settings.mMaxPlayers = options_.maximumPlayers;
-    settings.mNetherNet = options_.allowNetherNetClients;
-    settings.mRakNet = options_.allowRakNetClients;
+    // NetherNet opens its game UDP socket during WebRTC negotiation.
+    settings.mNetherNet = true;
+    settings.mRakNet = false;
     settings.mPublishSession = false;
     settings.mDeferResourcePacks = true;
     return settings;

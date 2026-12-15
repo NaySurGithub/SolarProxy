@@ -19,11 +19,6 @@ void assign(Options &options, const std::string &name, const std::string &value)
         options.local = value;
     } else if (name == "remote") {
         options.remote = value;
-    } else if (name == "transport") {
-        if (value != "nethernet" && value != "raknet") {
-            throw std::invalid_argument("Transport must be nethernet or raknet");
-        }
-        options.transport = value;
     } else if (name == "name") {
         options.name = value;
     } else if (name == "motd") {
@@ -67,7 +62,6 @@ void Options::printUsage() {
               << "  --version        print the SolarProxy version\n"
               << "  -local string    local address the proxy listens on (default \"0.0.0.0:19132\")\n"
               << "  -remote string   remote bedrock server address (host:port)\n"
-              << "  -transport       inbound transport: nethernet (default) or raknet\n"
               << "  -name string     name shown in the server list (default \"SolarProxy\")\n"
               << "  -motd string     second line shown in the server list (default \"Get good @solar-proxy.com\")\n"
               << "  -device string   device mode without the prompt: normal, or a spoofed device's id or name\n";

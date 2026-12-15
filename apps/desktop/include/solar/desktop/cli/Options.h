@@ -7,7 +7,6 @@ namespace solar::desktop {
 struct Options {
     std::string local = "0.0.0.0:19132";
     std::string remote;
-    std::string transport = "nethernet";
     std::string name = "SolarProxy";
     std::string motd = "Get good @solar-proxy.com";
     std::string device;

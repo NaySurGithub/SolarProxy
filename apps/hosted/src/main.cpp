@@ -91,8 +91,6 @@ ProxyOptions buildProxyOptions(const HostedConfig &config, HostedBridge &bridge,
     options.listenPort = listen.port;
     options.listenPortV6 = static_cast<uint16_t>(listen.port + 1);
     options.maximumPlayers = config.maximumPlayers;
-    options.allowRakNetClients = false;
-    options.allowNetherNetClients = true;
     options.logger = logger;
     return options;
 }

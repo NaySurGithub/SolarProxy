@@ -1,4 +1,5 @@
-#include "solar/network/proxy/Proxy.h"
+#include "solar/network/net/NetherNetEndpoint.h"
+#include "solar/network/proxy/ProxyRunner.h"
 #include "solar/network/session/RelogTerrain.h"
 
 #include "Network/Client/ClientNetworkSystem.h"
@@ -18,7 +19,10 @@
 #include "Protocol/ProtocolInfo.h"
 #include "RakNet/RakNetSocket2.h"
 
+#include <rtc/peerconnection.hpp>
+
 #include <chrono>
+#include <future>
 #include <set>
 #include <stdexcept>
 #include <string_view>
@@ -57,6 +61,23 @@ public:
     std::atomic<bool> completed{false};
 };
 
+class RunningSession {
+public:
+    RunningSession(IncomingConnection incoming, solar::SessionOptions options)
+        : session_(1, std::move(incoming), std::move(options), {}, {}),
+          thread_([this] { session_.run(); }) {
+    }
+
+    ~RunningSession() {
+        session_.cancel();
+        thread_.join();
+    }
+
+private:
+    solar::Session session_;
+    std::thread thread_;
+};
+
 uint16_t allocatePort(std::set<uint16_t> &used) {
     for (;;) {
         RakNet::RakNetSocket2 socket;
@@ -82,6 +103,28 @@ void listen(BedrockListener &listener, uint16_t port, uint16_t portV6, bool manu
     if (!listener.listen(settings, error)) {
         throw std::runtime_error(error);
     }
+}
+
+void checkProxyListener() {
+    std::set<uint16_t> ports;
+    solar::ProxyOptions options;
+    options.listenPort = allocatePort(ports);
+    options.listenPortV6 = allocatePort(ports);
+    const auto endpoint = solar::endpointUrl("127.0.0.1", options.listenPort);
+    const solar::ProxyRunner proxy(options);
+    const auto status = solar::queryEndpoint(endpoint, 2000);
+    if (!status || status->protocol != ProtocolInfo::CURRENT_PROTOCOL || status->name != options.serverName) {
+        throw std::runtime_error("SolarProxy did not advertise its NetherNet listener");
+    }
+    // The WebRTC socket binds only when an offer arrives, after HTTP discovery has succeeded.
+    rtc::Configuration configuration;
+    configuration.enableIceUdpMux = true;
+    configuration.portRangeBegin = options.listenPort;
+    configuration.portRangeEnd = options.listenPort;
+    configuration.disableAutoNegotiation = true;
+    rtc::PeerConnection peer(configuration);
+    const auto channel = peer.createDataChannel("listener port check");
+    peer.setLocalDescription();
 }
 
 void sendTransfer(BedrockConnection &connection, uint16_t port) {
@@ -191,6 +234,10 @@ void serve(BedrockListener &listener, const std::atomic<bool> &stop, const std::
 
 int main(int argc, char **argv) {
     const std::string_view scenario = argc > 1 ? argv[1] : "direct";
+    if (scenario == "listener") {
+        checkProxyListener();
+        return 0;
+    }
     const bool requiresPack = scenario == "required-pack";
     const bool changesStack = scenario == "changed-stack";
     const bool rejects = scenario == "rejected" || requiresPack || changesStack;
@@ -210,14 +257,14 @@ int main(int argc, char **argv) {
         listen(redirect, redirectPort, allocatePort(ports));
     }
 
+    const auto clientPort = allocatePort(ports);
+    BedrockListener clientIngress;
+    listen(clientIngress, clientPort, allocatePort(ports), true);
+
     const auto observer = std::make_shared<TransferObserver>();
-    solar::ProxyOptions options;
-    options.listenPort = allocatePort(ports);
-    options.listenPortV6 = allocatePort(ports);
-    options.allowNetherNetClients = false;
-    options.session.target = solar::Target::parse("127.0.0.1:" + std::to_string(sourcePort), solar::Transport::RakNet);
-    options.session.delegate = observer;
-    solar::Proxy proxy(options);
+    solar::SessionOptions options;
+    options.target = solar::Target::parse("127.0.0.1:" + std::to_string(sourcePort), solar::Transport::RakNet);
+    options.delegate = observer;
 
     std::atomic<bool> sourceObserved{false};
     Threads threads;
@@ -240,30 +287,21 @@ int main(int argc, char **argv) {
             serve(redirect, threads.stop, sourceObserved, kRedirectChunkX, destinationPort, Handshake::Redirect);
         });
     }
-    threads.workers.emplace_back([&] {
-        try {
-            proxy.run(threads.stop);
-        } catch (const std::exception &) {
-            threads.stop = true;
-        }
-    });
-
-    const auto readyDeadline = Clock::now() + 5s;
-    while (!proxy.isReady() && !threads.stop && Clock::now() < readyDeadline)
-        std::this_thread::sleep_for(20ms);
-    if (!proxy.isReady()) {
-        throw std::runtime_error("SolarProxy did not start");
-    }
-
     ClientConnectionSettings settings;
     settings.mHost = "127.0.0.1";
-    settings.mPort = options.listenPort;
+    settings.mPort = clientPort;
     settings.mProtocolVersion = ProtocolInfo::CURRENT_PROTOCOL;
     settings.mGameVersion = ProtocolInfo::MINECRAFT_VERSION_NETWORK;
     settings.mIdentity.mDisplayName = "TransferProbe";
     settings.mChunkRadius = 4;
     settings.mTimeoutMs = 10000;
-    auto result = ClientNetworkSystem::dial(settings);
+    auto dialing = std::async(std::launch::async, [&settings] { return ClientNetworkSystem::dial(settings); });
+    IncomingConnection incoming;
+    if (!clientIngress.accept(incoming, static_cast<int>(settings.mTimeoutMs))) {
+        throw std::runtime_error("Transfer test client did not reach proxy login");
+    }
+    const RunningSession session(std::move(incoming), std::move(options));
+    auto result = dialing.get();
     if (!result.mConnection) {
         throw std::runtime_error(result.mError);
     }

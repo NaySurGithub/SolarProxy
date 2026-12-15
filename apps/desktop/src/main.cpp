@@ -145,8 +145,6 @@ ProxyOptions buildProxyOptions(const Options &options, const std::string &motd, 
                                std::vector<std::shared_ptr<const ResourcePack>> packs, const Logger &logger,
                                const ResolvedTarget *route) {
     ProxyOptions proxyOptions;
-    proxyOptions.allowRakNetClients = options.transport == "raknet";
-    proxyOptions.allowNetherNetClients = options.transport == "nethernet";
     if (route) {
         route->applyTo(proxyOptions.session);
     } else {

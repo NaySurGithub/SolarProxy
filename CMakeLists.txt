@@ -169,12 +169,13 @@ if(SOLAR_BUILD_WORLD_TRANSITION_TESTS)
     add_test(NAME nethernet-endpoint COMMAND SolarNetherNetEndpointTest)
     add_executable(SolarWorldTransferTest tests/network/WorldTransfer.cpp)
     target_link_libraries(SolarWorldTransferTest PRIVATE SolarCore)
+    add_test(NAME nethernet-listener COMMAND SolarWorldTransferTest listener)
     add_test(NAME world-transfer COMMAND SolarWorldTransferTest)
     add_test(NAME world-transfer-rejected COMMAND SolarWorldTransferTest rejected)
     add_test(NAME world-transfer-redirect COMMAND SolarWorldTransferTest redirect)
     add_test(NAME world-transfer-required-pack COMMAND SolarWorldTransferTest required-pack)
     add_test(NAME world-transfer-changed-stack COMMAND SolarWorldTransferTest changed-stack)
-    set_tests_properties(world-transfer world-transfer-rejected world-transfer-redirect world-transfer-required-pack
+    set_tests_properties(nethernet-listener world-transfer world-transfer-rejected world-transfer-redirect world-transfer-required-pack
         world-transfer-changed-stack
         PROPERTIES TIMEOUT 40)
 endif()

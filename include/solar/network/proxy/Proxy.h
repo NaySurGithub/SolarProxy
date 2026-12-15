@@ -23,8 +23,6 @@ struct ProxyOptions {
     uint16_t listenPort = kDefaultBedrockPort;
     uint16_t listenPortV6 = kDefaultBedrockPort + 1;
     int maximumPlayers = 1;
-    bool allowRakNetClients = true;
-    bool allowNetherNetClients = true;
     Logger logger;
 };
 
